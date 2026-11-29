@@ -1,27 +1,19 @@
 import argparse
 import csv
-import itertools
 import os
 import statistics
 
 '''
-Para comparar os métodos, eu peguei as seguintes métricas ao longo das 50 execuções:
-total de avaliações (Aval.), média, desvio padrão, mediana, melhor e pior fitness, 
-taxa de sucesso e quantidade média de avaliações até atingir o limiar (Aval→limiar).
+Para comparar os métodos, são calculadas as seguintes métricas ao longo das execuções:
+total de avaliações (Aval.), média, desvio padrão, mediana, melhor e pior fitness,
+taxa de sucesso, quantidade média de avaliações até atingir o limiar (Aval→limiar)
+e tempos de execução (até o melhor resultado e total).
 
-Mas como como os algoritmos são estocásticos e suas execuções são independentes (não pareadas),
-olhar apenas para médias ou medianas isoladas pode induzir ao erro, porque um algoritmo pode parecer
-superior a outro apenas por sorte, e não por um ganho consistente.
-
-
-Então pra evitar esse tipo de engano eu pesquisei metricas melhores que pudessem nos ajudar,
-dai eu encontrei o teste de Mann-Whitney U, que basicamente ordena todos os resultados dos dois métodos
-em conjunto e verifica se um deles tende a obter posições melhores que o outro de forma consistente.
-
-Para decidir se essa diferença de desempenho é relevante, usamos um nível de significância de 5% (p < 0.05).
-O p (p-valor) indica a chance de uma diferença tão grande quanto a observada acontecer por pura sorte
-se os dois métodos tivessem, na prática, o mesmo desempenho: se p < 0.05, assumimos que há diferença
-estatística real; se p >= 0.05, não há evidência suficiente para descartar a sorte.
+A comparação final é simples e descritiva: os algoritmos são ordenados pela média
+(± desvio padrão) de cada métrica. Não há teste estatístico, então diferenças pequenas
+(da ordem do desvio padrão) podem ser fruto do acaso, já que os algoritmos são estocásticos
+e as execuções são independentes. O resultado deve ser lido como uma indicação de tendência,
+e não como prova de superioridade de um método sobre o outro.
 '''
 
 LIMIAR_SUCESSO = 1e-2
@@ -48,6 +40,72 @@ def coletar_arquivos(pastas):
             if nome_arq.startswith("resultados_") and nome_arq.endswith(".csv"):
                 arquivos.append(os.path.join(pasta, nome_arq))
     return sorted(arquivos)
+
+
+def comparacao_simples(dados):
+    """Comparação simples entre os algoritmos, baseada em médias e desvios padrão."""
+    print("\n" + "=" * 70)
+    print("Comparação simples (média ± desvio padrão)")
+    print("=" * 70)
+
+    # 1) Qualidade da solução
+    print("\n1) Fitness final (menor é melhor)")
+    ranking = sorted(dados.items(), key=lambda kv: statistics.mean(kv[1]["fitness"]))
+    for nome, d in ranking:
+        m, s = statistics.mean(d["fitness"]), statistics.pstdev(d["fitness"])
+        print(f"  {nome:<18}{m:>12.3e} ± {s:.3e}")
+
+    # 2) Taxa de sucesso
+    print(f"\n2) Taxa de sucesso (fitness <= {LIMIAR_SUCESSO})")
+    taxas = {nome: len(d["aval_ate_limiar"]) / len(d["fitness"]) for nome, d in dados.items()}
+    for nome, d in sorted(dados.items(), key=lambda kv: -taxas[kv[0]]):
+        print(f"  {nome:<18}{len(d['aval_ate_limiar'])}/{len(d['fitness'])} ({100 * taxas[nome]:.0f}%)")
+
+    # 3) Avaliações até o limiar
+    print("\n3) Avaliações até o limiar (só execuções bem-sucedidas; menor é melhor)")
+    com_sucesso = {nome: d for nome, d in dados.items() if d["aval_ate_limiar"]}
+    if not com_sucesso:
+        print("  nenhum algoritmo atingiu o limiar")
+    else:
+        ranking = sorted(com_sucesso.items(), key=lambda kv: statistics.mean(kv[1]["aval_ate_limiar"]))
+        base = statistics.mean(ranking[0][1]["aval_ate_limiar"])
+        for nome, d in ranking:
+            v = d["aval_ate_limiar"]
+            m, s = statistics.mean(v), statistics.pstdev(v)
+            aviso = ""
+            if len(v) < len(d["fitness"]):
+                aviso = f"  [apenas {len(v)}/{len(d['fitness'])} execuções]"
+            print(f"  {nome:<18}{m:>10.0f} ± {s:<8.0f}({m / base:.1f}x o melhor){aviso}")
+        sem = [nome for nome in dados if nome not in com_sucesso]
+        if sem:
+            print(f"  sem nenhum sucesso: {', '.join(sem)}")
+
+    # 4) Tempo de execução
+    print("\n4) Tempo de execução em segundos (menor é melhor)")
+    if all(d["tempo_total"] for d in dados.values()):
+        ranking = sorted(dados.items(), key=lambda kv: statistics.mean(kv[1]["tempo_total"]))
+        base = statistics.mean(ranking[0][1]["tempo_total"])
+        print(f"  {'':<18}{'total':>22}{'até o melhor':>16}")
+        for nome, d in ranking:
+            tt, tm = d["tempo_total"], d["tempo_melhor"]
+            print(f"  {nome:<18}{statistics.mean(tt):>10.4f} ± {statistics.pstdev(tt):<8.4f}"
+                  f"{statistics.mean(tm):>10.4f}   ({statistics.mean(tt) / base:.1f}x o mais rápido)")
+    else:
+        print("  (sem dados de tempo nos CSVs)")
+
+    # Resumo
+    print("\nResumo")
+    ranking_fit = sorted(dados, key=lambda n: statistics.mean(dados[n]["fitness"]))
+    print(f"  Menor fitness médio       : {ranking_fit[0]}")
+    max_taxa = max(taxas.values())
+    print(f"  Maior taxa de sucesso     : {', '.join(n for n in dados if taxas[n] == max_taxa)} ({100 * max_taxa:.0f}%)")
+    if com_sucesso:
+        print(f"  Menos avaliações p/ limiar: "
+              f"{min(com_sucesso, key=lambda n: statistics.mean(com_sucesso[n]['aval_ate_limiar']))}")
+    if all(d["tempo_total"] for d in dados.values()):
+        print(f"  Menor tempo total         : "
+              f"{min(dados, key=lambda n: statistics.mean(dados[n]['tempo_total']))}")
+    print("\nObs.: não há teste estatístico; diferenças menores que o desvio padrão podem ser acaso.")
 
 
 def main():
@@ -95,20 +153,7 @@ def main():
                   f"{statistics.mean(tt):>15.4f}{statistics.median(tt):>10.4f}")
         print("(Melhor = tempo até encontrar o melhor fitness final; Total = duração da execução inteira)")
 
-    try:
-        from scipy.stats import mannwhitneyu
-    except ImportError:
-        print("\n(scipy não instalado: pulei o teste estatístico. Use: pip install scipy)")
-        return
-
-    print("\nTeste de Wilcoxon da soma de postos (Mann-Whitney U), fitness final, bicaudal:")
-    for a, b in itertools.combinations(dados, 2):
-        try:
-            p = mannwhitneyu(dados[a]["fitness"], dados[b]["fitness"], alternative="two-sided").pvalue
-            veredito = "diferença significativa" if p < 0.05 else "sem diferença significativa"
-            print(f"  {a} vs {b}: p = {p:.4g}  ({veredito} a 5%)")
-        except ValueError as e:
-            print(f"  {a} vs {b}: não aplicável ({e})")
+    comparacao_simples(dados)
 
 
 if __name__ == "__main__":

@@ -5,10 +5,10 @@ from comum import DIMENSOES, LIMITES, Contador, criar_parser, rodar_varias
 
 # --- CONFIGURAÇÕES E PARÂMETROS ---
 N_ILHAS = 4
-# TEMP_SIMULACAO = 50       # Número de gerações padrao (resultados: Taxa de sucesso (<= 0.01): 1/30)
-# TAMANHO_GRADE = 10        # Tamanho grade padrao (resultados: Taxa de sucesso (<= 0.01): 1/30)
-TEMP_SIMULACAO = 320       # Número de gerações aumentado pra subir ao patamar de quantd. de execuçẽos do PSO
-TAMANHO_GRADE = 25        # Tamanho grade aumentado pra subir ao patamar de quantd. de execuçẽos do PSO
+TEMP_SIMULACAO = 50       # Número de gerações padrao (resultados: Taxa de sucesso (<= 0.01): 1/30)
+TAMANHO_GRADE = 10        # Tamanho grade padrao (resultados: Taxa de sucesso (<= 0.01): 1/30)
+# TEMP_SIMULACAO = 320       # Número de gerações aumentado pra subir ao patamar de quantd. de execuçẽos do PSO
+# TAMANHO_GRADE = 25        # Tamanho grade aumentado pra subir ao patamar de quantd. de execuçẽos do PSO
 
 R_INICIAL = [2.8, 2.9, 3.0, 3.1]  # Promove oscilação e renovação nas primeiras gerações
 R_FINAL = [1.8, 2.0, 2.2, 2.3]    # Promove estabilidade e convergência no final
@@ -298,7 +298,7 @@ def executar(seed, verbose=False):
 
 
 def main():
-    ap = criar_parser("Genetico-Boosted em ilhas na Rastrigin 2D")
+    ap = criar_parser("Genetico em ilhas na Rastrigin 2D")
     args = ap.parse_args()
 
     if args.verbose:
@@ -306,7 +306,7 @@ def main():
         print(f"\nAvaliações: {cont.n} | Melhor fitness avaliado: {cont.melhor:.6f}")
         return
 
-    rodar_varias("Genetico-Boosted", executar, args)
+    rodar_varias("Genetico", executar, args)
 
 
 if __name__ == "__main__":

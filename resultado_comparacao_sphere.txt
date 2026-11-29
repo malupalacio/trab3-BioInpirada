@@ -1,4 +1,4 @@
-(base) joao@joao-neo-22:~/trab3-BioInpirada$ python3 comparar.py --pastas  sphere-genetico/resultados sphere-pso/resultados
+joao@hestia:~/trab3-BioInpirada$ python3 comparar.py --pastas sphere-genetico/resultados/ sphere-pso/resultados/
 
 Fitness final (menor é melhor; sucesso = fitness <= 0.01)
 Algoritmo          Runs  Aval.      Média     Desvio    Mediana     Melhor       Pior  Sucesso  Aval→limiar
@@ -18,10 +18,37 @@ PSO_anel                   0.0136    0.0131         0.0141    0.0134
 PSO_sem_migracao           0.0128    0.0129         0.0133    0.0132
 (Melhor = tempo até encontrar o melhor fitness final; Total = duração da execução inteira)
 
-Teste de Wilcoxon da soma de postos (Mann-Whitney U), fitness final, bicaudal:
-  Genetico-Boosted vs Genetico: p = 3.311e-20  (diferença significativa a 5%)
-  Genetico-Boosted vs PSO_anel: p = nan  (sem diferença significativa a 5%)
-  Genetico-Boosted vs PSO_sem_migracao: p = nan  (sem diferença significativa a 5%)
-  Genetico vs PSO_anel: p = 3.311e-20  (diferença significativa a 5%)
-  Genetico vs PSO_sem_migracao: p = 3.311e-20  (diferença significativa a 5%)
-  PSO_anel vs PSO_sem_migracao: p = nan  (sem diferença significativa a 5%)
+======================================================================
+Comparação simples (média ± desvio padrão)
+======================================================================
+
+1) Fitness final (menor é melhor)
+  Genetico-Boosted     0.000e+00 ± 0.000e+00
+  PSO_anel             0.000e+00 ± 0.000e+00
+  PSO_sem_migracao     0.000e+00 ± 0.000e+00
+  Genetico             4.936e-05 ± 5.227e-05
+
+2) Taxa de sucesso (fitness <= 0.01)
+  Genetico-Boosted  50/50 (100%)
+  Genetico          50/50 (100%)
+  PSO_anel          50/50 (100%)
+  PSO_sem_migracao  50/50 (100%)
+
+3) Avaliações até o limiar (só execuções bem-sucedidas; menor é melhor)
+  PSO_anel                 465 ± 207     (1.0x o melhor)
+  PSO_sem_migracao         465 ± 207     (1.0x o melhor)
+  Genetico                 475 ± 187     (1.0x o melhor)
+  Genetico-Boosted        1568 ± 792     (3.4x o melhor)
+
+4) Tempo de execução em segundos (menor é melhor)
+                                     total    até o melhor
+  PSO_sem_migracao      0.0133 ± 0.0003      0.0128   (1.0x o mais rápido)
+  PSO_anel              0.0141 ± 0.0021      0.0136   (1.1x o mais rápido)
+  Genetico              0.0263 ± 0.0007      0.0203   (2.0x o mais rápido)
+  Genetico-Boosted      2.3589 ± 0.0512      2.2328   (177.6x o mais rápido)
+
+Resumo
+  Menor fitness médio       : Genetico-Boosted
+  Maior taxa de sucesso     : Genetico-Boosted, Genetico, PSO_anel, PSO_sem_migracao (100%)
+  Menos avaliações p/ limiar: PSO_anel
+  Menor tempo total         : PSO_sem_migracao
